@@ -320,6 +320,9 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
 #ro svg{width:56px;height:56px;animation:rot 2.4s ease-in-out infinite}
 @keyframes rot{0%,30%{transform:rotate(-90deg)}60%,100%{transform:rotate(0)}}
 @media (orientation:landscape) and (max-height:500px){#ro{display:flex}}
+html{min-height:calc(100% + env(safe-area-inset-top,0px));overscroll-behavior:none}
+@supports (min-height:100lvh){html{min-height:min(100lvh,calc(100% + env(safe-area-inset-top,0px)))}}
+#bv{font:10px/1.3 ui-monospace,monospace;opacity:.55;text-align:center;padding:2px 0}
 .btn:disabled{opacity:.35}
 #gx{position:fixed;inset:0;z-index:25;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;background:radial-gradient(circle at 50% 45%,rgba(64,16,6,.9),rgba(6,3,4,.97));opacity:0;pointer-events:none}
 #gx.go{animation:fxf 3.8s forwards;pointer-events:auto}
@@ -422,6 +425,7 @@ body[data-mode=rpick] #pill{border-color:#ff8a2a}
   <div class="row"><button class="btn" id="bdc" style="flex:1">Dice &amp; coins</button><button class="btn" id="bfp" style="flex:1">Who goes first</button></div>
   <div class="row"><button class="btn" id="br" style="flex:1">Rules, keywords &amp; cards</button></div>
   <div class="row"><button class="btn" id="ng">New game</button><button class="btn" id="cl">Close</button></div>
+  <div id="bv"></div>
 </div>
 <script>
 var $=function(s){return document.querySelector(s)};
@@ -450,6 +454,9 @@ function render(){
 function fit(){Array.prototype.forEach.call(document.querySelectorAll('.p'),function(p){var r=+p.dataset.r,w=p.clientWidth,h=p.clientHeight,s=p.firstChild.style,q=Math.abs(r)===90;s.width=(q?h:w)+'px';s.height=(q?w:h)+'px';s.transform='translate(-50%,-50%) rotate('+r+'deg)'})}
 ['gesturestart','gesturechange','gestureend'].forEach(function(n){document.addEventListener(n,function(e){e.preventDefault()})});document.addEventListener('dblclick',function(e){e.preventDefault()});
 window.addEventListener('resize',fit);window.addEventListener('orientationchange',function(){setTimeout(fit,350)});
+if(window.ResizeObserver){var ro0=new ResizeObserver(function(){fit()});ro0.observe(document.body);ro0.observe(document.getElementById('board'))}
+if(window.visualViewport)visualViewport.addEventListener('resize',fit);
+[300,900,2000,4000].forEach(function(t){setTimeout(fit,t)});
 
 function change(i,d){
   var o=S.lives[i];S.lives[i]+=d;
@@ -490,7 +497,7 @@ function players(d){
 $('#pm').onclick=function(){players(-1)};
 $('#pp').onclick=function(){players(1)};
 function lifeStrip(el){el.textContent='';for(var i=0;i<S.n;i++){var c=mk('span','lv'+(S.dead[i]?' dead':(S.lives[i]<=5?' low':'')));c.appendChild(mk('b',null,'P'+(i+1)));c.appendChild(document.createTextNode(S.lives[i]));el.appendChild(c)}}
-$('#fab').onclick=function(){lifeStrip($('#mlv'));$('#menu').classList.add('open')};
+$('#fab').onclick=function(){lifeStrip($('#mlv'));$('#menu').classList.add('open');var pr=document.createElement('div');pr.style.cssText='position:fixed;left:0;top:0;width:0;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)';document.body.appendChild(pr);var cs=getComputedStyle(pr);$('#bv').textContent='build 11 | '+(navigator.standalone?'app':'browser')+' | iH '+innerHeight+' sH '+screen.height+' | inset '+parseInt(cs.paddingTop)+'/'+parseInt(cs.paddingBottom);pr.remove()};
 $('#cl').onclick=function(){$('#menu').classList.remove('open')};
 $('#ng').onclick=function(){S.lives=Array(S.n).fill(S.start);S.t='';S.mon=-1;S.ini=-1;S.dead=[];S.ring=[];setMode('');save();render();$('#menu').classList.remove('open');setTimeout(firstPlayer,400)};
 function cine(t){
