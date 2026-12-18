@@ -6,7 +6,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Life">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0a1424">
 <title>MTG Life Counter</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -419,7 +418,6 @@ body[data-mode=rpick] #pill{border-color:#ff8a2a}
   <div class="row"><span>Starting life</span><div id="sl"></div></div>
   <div class="row"><button class="btn" id="bd">&#9728;&#65039; Day</button><button class="btn" id="bn">&#127769; Night</button><button class="btn" id="bz">Default</button></div>
   <div class="row"><button class="btn" id="bm">Monarch</button><button class="btn" id="bi">Initiative</button></div>
-  <div class="row" style="align-items:center;gap:8px"><span style="flex:1;font-size:.8rem;opacity:.8">Screen fit: bottom gap</span><button class="btn" id="gm">&minus;</button><b id="gv" style="min-width:2.2em;text-align:center">0</b><button class="btn" id="gpl">+</button></div>
   <div class="row"><button class="btn" id="bg" style="flex:1">The Ring tempts you</button></div>
   <div class="row"><button class="btn" id="bdc" style="flex:1">Dice &amp; coins</button><button class="btn" id="bfp" style="flex:1">Who goes first</button></div>
   <div class="row"><button class="btn" id="br" style="flex:1">Rules, keywords &amp; cards</button></div>
@@ -437,7 +435,7 @@ if(!Array.isArray(S.lives)||S.lives.length!==S.n)S.lives=Array(S.n).fill(S.start
 if(!Array.isArray(S.dead))S.dead=[];
 if(!Array.isArray(S.ring))S.ring=[];
 function save(){try{localStorage.setItem('mtg-life',JSON.stringify(S))}catch(e){}}
-function theme(){document.documentElement.dataset.t=S.t||''}
+function theme(){document.documentElement.dataset.t=S.t||'';var tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=S.t==='day'?'#e4d6b8':S.t==='night'?'#06060f':'#0a1424'}
 function render(){
   var b=$('#board'),n=S.n,L=Math.ceil(n/2),cols=[];
   function card(i,r){var l=S.lives[i];return '<div class="p'+cls(i)+'" data-i="'+i+'" data-r="'+r+'"><div class="in">'+(i===S.mon?CROWN:'')+(i===S.ini?TORCH:'')+(S.ring[i]?ringB(S.ring[i]):'')+'<div class="half m" data-d="-1">&minus;</div><div class="half a" data-d="1">+</div><div class="mid"><div class="nm">Player '+(i+1)+'</div><div class="life">'+l+'</div><div class="bar"><i style="width:'+Math.max(0,Math.min(100,l/S.start*100))+'%"></i></div></div></div>'+'<div class="sn"></div>'+CRACKS+(S.dead[i]?shardsHtml():'')+'</div>'}
@@ -450,17 +448,8 @@ function render(){
   theme();
 }
 function fit(){Array.prototype.forEach.call(document.querySelectorAll('.p'),function(p){var r=+p.dataset.r,w=p.clientWidth,h=p.clientHeight,s=p.firstChild.style,q=Math.abs(r)===90;s.width=(q?h:w)+'px';s.height=(q?w:h)+'px';s.transform='translate(-50%,-50%) rotate('+r+'deg)'})}
-var GAP=0;try{GAP=Math.max(0,Math.min(150,parseInt(localStorage.getItem('mtg-life-gap'),10)||0))}catch(e){}
-function sizeBody(){var h=innerHeight;if(navigator.standalone&&innerHeight>innerWidth&&screen.height>h&&screen.height-h<130)h=screen.height;if(navigator.standalone)h-=GAP;document.body.style.height=h+'px'}
 ['gesturestart','gesturechange','gestureend'].forEach(function(n){document.addEventListener(n,function(e){e.preventDefault()})});document.addEventListener('dblclick',function(e){e.preventDefault()});
-window.addEventListener('resize',function(){sizeBody();fit()});window.addEventListener('orientationchange',function(){setTimeout(function(){sizeBody();fit()},350);setTimeout(kick,700)});
-sizeBody();
-function kick(){var h=parseFloat(document.body.style.height)||innerHeight;document.body.style.height=(h+1)+'px';void document.body.offsetHeight;requestAnimationFrame(function(){sizeBody();fit()})}
-[60,250,600,1200,2500].forEach(function(t){setTimeout(kick,t)});
-window.addEventListener('pageshow',function(){setTimeout(kick,50)});document.addEventListener('visibilitychange',function(){if(!document.hidden)setTimeout(kick,50)});
-$('#gm').onclick=function(){setGap(GAP-6)};$('#gpl').onclick=function(){setGap(GAP+6)};
-function setGap(v){GAP=Math.max(0,Math.min(150,v));try{localStorage.setItem('mtg-life-gap',GAP)}catch(e){}$('#gv').textContent=GAP;sizeBody();fit()}
-$('#gv').textContent=GAP;
+window.addEventListener('resize',fit);window.addEventListener('orientationchange',function(){setTimeout(fit,350)});
 
 function change(i,d){
   var o=S.lives[i];S.lives[i]+=d;
