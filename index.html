@@ -29,6 +29,13 @@ body{position:fixed;inset:0;height:auto;box-sizing:border-box;padding-top:env(sa
 .mid{text-align:center;pointer-events:none}
 .nm{font-size:.85rem;opacity:.65;letter-spacing:.08em;text-transform:uppercase}
 .life{font-size:clamp(3rem,17vmin,7rem);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.mid{position:relative}
+.tl{position:absolute;left:0;right:0;bottom:calc(100% + .5rem);height:2.3rem;line-height:2.3rem;white-space:nowrap;font-size:clamp(1.7rem,8vmin,2.6rem);font-weight:800;letter-spacing:.02em;font-variant-numeric:tabular-nums;opacity:0;transform:translateY(4px);transition:opacity .25s,transform .25s;pointer-events:none}
+.tl.on{opacity:1;transform:none}
+.tl.up{color:#6dffa0;text-shadow:0 0 8px rgba(109,255,160,.7)}
+.tl.dn{color:#ff6b78;text-shadow:0 0 8px rgba(255,107,120,.7)}
+.tl.pop{animation:tlp .25s}
+@keyframes tlp{40%{transform:scale(1.3)}}
 .life.bump{animation:bump .3s}
 @keyframes bump{40%{transform:scale(1.25)}}
 .p.up{animation:up .45s}.p.down{animation:down .45s}
@@ -447,7 +454,7 @@ function save(){try{localStorage.setItem('mtg-life',JSON.stringify(S))}catch(e){
 function theme(){document.documentElement.dataset.t=S.t||'';var tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=S.t==='day'?'#e4d6b8':S.t==='night'?'#06060f':'#0a1424'}
 function render(){
   var b=$('#board'),n=S.n,L=Math.ceil(n/2),cols=[];
-  function card(i,r){var l=S.lives[i];return '<div class="p'+cls(i)+'" data-i="'+i+'" data-r="'+r+'"><div class="in">'+(i===S.mon?CROWN:'')+(i===S.ini?TORCH:'')+(S.ring[i]?ringB(S.ring[i]):'')+'<div class="half m" data-d="-1">&minus;</div><div class="half a" data-d="1">+</div><div class="mid"><div class="nm">Player '+(i+1)+'</div><div class="life">'+l+'</div><div class="bar"><i style="width:'+Math.max(0,Math.min(100,l/S.start*100))+'%"></i></div></div></div>'+'<div class="sn"></div>'+CRACKS+(S.dead[i]?shardsHtml():'')+'</div>'}
+  function card(i,r){var l=S.lives[i];return '<div class="p'+cls(i)+'" data-i="'+i+'" data-r="'+r+'"><div class="in">'+(i===S.mon?CROWN:'')+(i===S.ini?TORCH:'')+(S.ring[i]?ringB(S.ring[i]):'')+'<div class="half m" data-d="-1">&minus;</div><div class="half a" data-d="1">+</div><div class="mid"><div class="tl"></div><div class="nm">Player '+(i+1)+'</div><div class="life">'+l+'</div><div class="bar"><i style="width:'+Math.max(0,Math.min(100,l/S.start*100))+'%"></i></div></div></div>'+'<div class="sn"></div>'+CRACKS+(S.dead[i]?shardsHtml():'')+'</div>'}
   if(n===2)cols=[[[0,180],[1,0]]];
   else{var a=[],c=[];for(var i=0;i<n;i++)(i<L?a:c).push([i,i<L?90:-90]);cols=[a,c]}
   b.innerHTML=cols.map(function(col){return '<div class="col">'+col.map(function(x){return card(x[0],x[1])}).join('')+'</div>'}).join('');
@@ -463,10 +470,18 @@ if(window.ResizeObserver){var ro0=new ResizeObserver(function(){fit()});ro0.obse
 if(window.visualViewport)visualViewport.addEventListener('resize',fit);
 [300,900,2000,4000].forEach(function(t){setTimeout(fit,t)});
 
+var TLT={};
+function tally(i,d,p){
+  var e=p.querySelector('.tl');if(!e)return;
+  var sum=(+e.dataset.sum||0)+d;e.dataset.sum=sum;
+  e.textContent=(sum>0?'+':sum<0?'\u2212':'\u00b1')+Math.abs(sum);
+  e.className='tl on '+(sum>=0?'up':'dn');void e.offsetWidth;e.classList.add('pop');
+  clearTimeout(TLT[i]);TLT[i]=setTimeout(function(){e.classList.remove('on');e.dataset.sum=0},3000);
+}
 function change(i,d){
   var o=S.lives[i];S.lives[i]+=d;
   var p=$('.p[data-i="'+i+'"]'),L=p.querySelector('.life');
-  L.textContent=S.lives[i];p.querySelector('.bar i').style.width=Math.max(0,Math.min(100,S.lives[i]/S.start*100))+'%';
+  tally(i,d,p);L.textContent=S.lives[i];p.querySelector('.bar i').style.width=Math.max(0,Math.min(100,S.lives[i]/S.start*100))+'%';
   p.classList.toggle('c1',S.lives[i]<=10);p.classList.toggle('c2',S.lives[i]<=5);
   if(d<0&&S.lives[i]<=10){p.classList.remove('shk','shk2');void p.offsetWidth;p.classList.add(S.lives[i]<=5?'shk2':'shk')}
   L.classList.remove('bump');p.classList.remove('up','down');void L.offsetWidth;
@@ -523,7 +538,7 @@ function lifeEdit(el){
     el.appendChild(c);
   })(i);
 }
-$('#fab').onclick=function(){lifeStrip($('#mlv'));$('#menu').classList.add('open');var pr=document.createElement('div');pr.style.cssText='position:fixed;left:0;top:0;width:0;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)';document.body.appendChild(pr);var cs=getComputedStyle(pr);$('#bv').textContent='build 12 | '+(navigator.standalone?'app':'browser')+' | iH '+innerHeight+' sH '+screen.height+' | inset '+parseInt(cs.paddingTop)+'/'+parseInt(cs.paddingBottom);pr.remove()};
+$('#fab').onclick=function(){lifeStrip($('#mlv'));$('#menu').classList.add('open');var pr=document.createElement('div');pr.style.cssText='position:fixed;left:0;top:0;width:0;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)';document.body.appendChild(pr);var cs=getComputedStyle(pr);$('#bv').textContent='build 15 | '+(navigator.standalone?'app':'browser')+' | iH '+innerHeight+' sH '+screen.height+' | inset '+parseInt(cs.paddingTop)+'/'+parseInt(cs.paddingBottom);pr.remove()};
 $('#cl').onclick=function(){$('#menu').classList.remove('open')};
 $('#ng').onclick=function(){S.lives=Array(S.n).fill(S.start);S.t='';S.mon=-1;S.ini=-1;S.dead=[];S.ring=[];setMode('');save();render();$('#menu').classList.remove('open');setTimeout(firstPlayer,400)};
 function cine(t){
